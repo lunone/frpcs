@@ -52,16 +52,13 @@
 		</table>
 	</fieldset>
 
-	<fieldset class="cbi-section">
-		<legend class="cbi-section-descr" style="width:100%">
-			<span style="float:left"><%:实例列表%></span>
-			<form method="post" action="<%=u("add")%>" style="float:right;margin:0">
-				<input class="cbi-input-text" type="text" name="name" placeholder="<%:实例名称%>" pattern="[A-Za-z0-9_]+" required style="width:130px" />
-				<input class="btn cbi-button cbi-button-add" type="submit" value="<%:添加%>" />
-			</form>
-			<div style="clear:both"></div>
-		</legend>
-		<table class="table cbi-section-table">
+	<fieldset class="cbi-section" style="position:relative">
+		<legend class="cbi-section-descr"><%:实例列表%></legend>
+		<form method="post" action="<%=u("add")%>" style="position:absolute;right:8px;top:8px;margin:0;z-index:1">
+			<input class="cbi-input-text" type="text" name="name" placeholder="<%:实例名称%>" pattern="[A-Za-z0-9_]+" required style="width:130px" />
+			<input class="btn cbi-button cbi-button-add" type="submit" value="<%:添加%>" />
+		</form>
+		<table class="table cbi-section-table" style="margin-top:6px">
 			<thead>
 				<tr class="cbi-section-table-titles">
 					<th><%:实例%></th>
