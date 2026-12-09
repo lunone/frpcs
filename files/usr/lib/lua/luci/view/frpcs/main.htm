@@ -7,7 +7,6 @@
 		local p = io.popen(xpath .. " -v 2>&1 | head -1")
 		if p then ver = (p:read("*l") or ""); p:close() end
 	end
-	local dlurl = luci.model.uci.cursor():get("frpcs", "main", "download_url") or ""
 
 	local insts = {}
 	luci.model.uci.cursor():foreach("frpcs", "instance", function(s)
@@ -24,14 +23,17 @@
 	local function u(...) return luci.dispatcher.build_url("admin/services/frpcs", ...) end
 %>
 <div class="cbi-map">
-	<h2 name="content_title"><%:多frpc%> <small><%:xfrpc 多实例管理%></small></h2>
+	<h2 name="content_title">
+		<%:多frpc%> <small><%:xfrpc 多实例管理%></small>
+		<a class="btn cbi-button cbi-button-action" href="<%=u("setting")%>" style="float:right"><%:下载设置%></a>
+	</h2>
 	<div class="cbi-map-descr"><%:轻量级 frpc 客户端 (xfrpc) 的多实例管理。二进制与界面解耦，可自行下载、删除与指定安装路径。%></div>
 
 	<fieldset class="cbi-section">
 		<legend class="cbi-section-descr"><%:xfrpc 程序%></legend>
 		<table class="table">
 			<tr>
-				<td style="width:120px"><%:状态%></td>
+				<td style="width:110px"><%:状态%></td>
 				<td>
 					<% if installed then %>
 						<span class="label" style="background:#2ecc71;color:#fff"><%:已安装%></span>
@@ -39,16 +41,23 @@
 						&nbsp; <a class="btn cbi-button cbi-button-remove" href="<%=u("remove")%>"><%:删除%></a>
 					<% else %>
 						<span class="label" style="background:#e74c3c;color:#fff"><%:未安装%></span>
-						<span class="cbi-value-description"><%:请先在下方下载 xfrpc 二进制%></span>
+						<span class="cbi-value-description"><%:尚未下载 xfrpc 二进制%></span>
 					<% end %>
-					<a class="btn cbi-button cbi-button-action" href="<%=u("setting")%>"><%:下载设置%></a>
+					<a class="btn cbi-button cbi-button-positive" href="<%=u("install")%>" style="margin-left:8px"><%:下载 xfrpc%></a>
 				</td>
 			</tr>
 		</table>
 	</fieldset>
 
 	<fieldset class="cbi-section">
-		<legend class="cbi-section-descr"><%:实例列表%></legend>
+		<legend class="cbi-section-descr" style="width:100%">
+			<span style="float:left"><%:实例列表%></span>
+			<form method="post" action="<%=u("add")%>" style="float:right;margin:0">
+				<input class="cbi-input-text" type="text" name="name" placeholder="<%:实例名称%>" pattern="[A-Za-z0-9_]+" required style="width:130px" />
+				<input class="btn cbi-button cbi-button-add" type="submit" value="<%:添加%>" />
+			</form>
+			<div style="clear:both"></div>
+		</legend>
 		<table class="table cbi-section-table">
 			<thead>
 				<tr class="cbi-section-table-titles">
@@ -60,7 +69,7 @@
 			</thead>
 			<tbody>
 				<% if #insts == 0 then %>
-				<tr><td colspan="4" class="cbi-value-description" style="text-align:center;padding:20px"><%:暂无实例，请在下方添加%></td></tr>
+				<tr><td colspan="4" class="cbi-value-description" style="text-align:center;padding:20px"><%:暂无实例，请在右上角添加%></td></tr>
 				<% end %>
 				<% for _, ins in ipairs(insts) do %>
 				<tr class="cbi-section-table-row">
@@ -95,43 +104,5 @@
 			</tbody>
 		</table>
 	</fieldset>
-
-	<fieldset class="cbi-section">
-		<legend class="cbi-section-descr"><%:新建实例%></legend>
-		<form method="post" action="<%=u("add")%>" class="cbi-section-node">
-			<div class="cbi-value">
-				<label class="cbi-value-title" for="inst_name"><%:实例名称%></label>
-				<div class="cbi-value-field">
-					<input class="cbi-input-text" type="text" id="inst_name" name="name" placeholder="office" pattern="[A-Za-z0-9_]+" required />
-					<div class="cbi-value-description"><%:仅允许字母、数字和下划线。添加后会自动生成模板配置，点击“编辑”填写 frps 地址、token 与代理。%></div>
-				</div>
-			</div>
-			<div class="cbi-section-actions">
-				<input class="btn cbi-button cbi-button-add" type="submit" value="<%:添加实例%>" />
-			</div>
-		</form>
-	</fieldset>
-
-	<% if not installed then %>
-	<fieldset class="cbi-section">
-		<legend class="cbi-section-descr"><%:下载 xfrpc%></legend>
-		<form method="post" action="<%=u("install")%>" class="cbi-section-node">
-			<div class="cbi-value">
-				<label class="cbi-value-title" for="dl_url"><%:下载地址%></label>
-				<div class="cbi-value-field">
-					<input class="cbi-input-text" type="text" id="dl_url" name="download_url" value="<%=dlurl%>" placeholder="https://github.com/.../xfrpc" />
-					<div class="cbi-value-description"><%:动态版约 471KB，依赖系统 libevent2 / json-c / zlib / OpenSSL，下载后保存到上面指定的安装路径。%></div>
-				</div>
-			</div>
-			<div class="cbi-section-actions">
-				<input class="btn cbi-button cbi-button-apply" type="submit" value="<%:下载并安装%>" />
-			</div>
-		</form>
-	</fieldset>
-	<% end %>
-
-	<div class="cbi-section-actions" style="margin-top:10px">
-		<a class="btn cbi-button cbi-button-neutral" href="<%=u("log")%>"><%:查看运行日志%></a>
-	</div>
 </div>
 <%+footer%>
