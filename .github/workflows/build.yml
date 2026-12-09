@@ -8,6 +8,9 @@ on:
         required: true
         default: '5.11.1004'
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
