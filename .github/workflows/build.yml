@@ -1,0 +1,63 @@
+name: Build xfrpc static binary
+
+on:
+  workflow_dispatch:
+    inputs:
+      xfrpc_version:
+        description: 'xfrpc release tag'
+        required: true
+        default: '5.11.1004'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout xfrpc source
+        uses: actions/checkout@v4
+        with:
+          repository: liudf0716/xfrpc
+          ref: ${{ github.event.inputs.xfrpc_version }}
+          path: xfrpc
+
+      - name: Build static xfrpc with Alpine (musl)
+        run: |
+          docker run --rm -v "$PWD/xfrpc:/src" -w /src alpine:3.21 sh -c '
+            apk add --no-cache cmake make gcc musl-dev linux-headers \
+              openssl-dev openssl-libs-static libevent-dev libevent-static \
+              json-c-dev zlib-dev zlib-static &&
+            cmake -B build -DBUILD_STATIC=ON -DUSE_WOLFSSL=OFF -DCMAKE_BUILD_TYPE=Release &&
+            cmake --build build -j"$(nproc)" &&
+            strip build/xfrpc
+          '
+          ls -lh xfrpc/build/xfrpc
+          file xfrpc/build/xfrpc
+
+      - name: Compute checksum
+        run: |
+          cd xfrpc/build
+          sha256sum xfrpc > xfrpc.sha256
+          cat xfrpc.sha256
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: xfrpc-x86_64-static
+          path: |
+            xfrpc/build/xfrpc
+            xfrpc/build/xfrpc.sha256
+          retention-days: 90
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: xfrpc-${{ github.event.inputs.xfrpc_version }}
+          name: xfrpc ${{ github.event.inputs.xfrpc_version }} (static x86_64)
+          body: |
+            Static xfrpc binary for OpenWrt x86_64, built with Alpine musl.
+            Source: liudf0716/xfrpc @ ${{ github.event.inputs.xfrpc_version }}
+            Use with luci-app-frpcs (菜单"多frpc") to manage instances.
+          files: |
+            xfrpc/build/xfrpc
+            xfrpc/build/xfrpc.sha256
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

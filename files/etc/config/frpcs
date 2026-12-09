@@ -1,0 +1,11 @@
+# luci-app-frpcs configuration
+# xfrpc binary is downloaded/managed from LuCI (菜单"多frpc")
+
+config general 'main'
+	option xfrpc_path '/usr/bin/xfrpc'
+	option download_url 'https://github.com/lunone/frpcs-openwrt/releases/download/xfrpc-5.11.1004/xfrpc'
+	option sha256_url 'https://github.com/lunone/frpcs-openwrt/releases/download/xfrpc-5.11.1004/xfrpc.sha256'
+
+# Each instance reads /etc/frpcs/<name>.toml
+# config instance 'main'
+# 	option enabled '0'

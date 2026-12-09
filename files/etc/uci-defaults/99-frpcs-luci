@@ -1,0 +1,39 @@
+#!/bin/sh
+# Detect LuCI flavor and keep only the matching UI files.
+# - Legacy LuCI (Lua controller): uses /usr/lib/lua/luci/controller/frpcs.lua
+# - New LuCI (menu.d + JS view): uses menu.d JSON + JS view + ACL
+# Detection: new LuCI ships /usr/share/luci/menu.d/*.json from other packages
+#            AND has luci-base with JS view support (/www/luci-static/resources/view/)
+#            AND dispatcher.lua does NOT use the old module("luci.dispatcher") style.
+
+LEGACY_CTRL="/usr/lib/lua/luci/controller/frpcs.lua"
+NEW_MENU="/usr/share/luci/menu.d/luci-app-frpcs.json"
+NEW_ACL="/usr/share/rpcd/acl.d/luci-app-frpcs.json"
+NEW_VIEW="/www/luci-static/resources/view/frpcs/main.js"
+
+# Count other menu.d JSON files (excluding ours)
+other_menu=0
+for f in /usr/share/luci/menu.d/*.json; do
+	[ -e "$f" ] || continue
+	[ "$(basename "$f")" = "luci-app-frpcs.json" ] && continue
+	other_menu=$((other_menu + 1))
+done
+
+# Detection: old LuCI dispatcher uses module("luci.dispatcher", package.seeall)
+#            and loads controllers from /usr/lib/lua/luci/controller/
+#            New LuCI uses /usr/share/luci/menu.d/ JSON + JS views.
+if grep -q 'module("luci.dispatcher"' /usr/lib/lua/luci/dispatcher.lua 2>/dev/null; then
+	# Legacy LuCI — drop new-style files
+	rm -f "$NEW_MENU" "$NEW_ACL" "$NEW_VIEW"
+	rmdir /www/luci-static/resources/view/frpcs 2>/dev/null
+	logger -t frpcs "Legacy LuCI detected — using controller/frpcs.lua"
+else
+	# New LuCI — drop legacy controller
+	rm -f "$LEGACY_CTRL"
+	logger -t frpcs "New LuCI detected — using menu.d + JS view"
+fi
+
+# Ensure config dir exists
+mkdir -p /etc/frpcs
+
+exit 0

@@ -1,0 +1,22 @@
+{
+	"luci-app-frpcs": {
+		"description": "Manage frpcs (xfrpc multi-instance)",
+		"read": {
+			"ubus": { "service": [ "list" ], "uci": [ "changes" ] },
+			"file": {
+				"/etc/frpcs/*": [ "list", "read" ],
+				"/sbin/logread": [ "exec" ]
+			},
+			"uci": [ "frpcs" ]
+		},
+		"write": {
+			"ubus": { "luci": [ "setInitAction" ] },
+			"file": {
+				"/etc/frpcs/*": [ "write" ],
+				"/etc/init.d/frpcs": [ "exec" ],
+				"/usr/bin/xfrpc": [ "exec" ]
+			},
+			"uci": [ "frpcs" ]
+		}
+	}
+}

@@ -1,0 +1,14 @@
+{
+	"admin/services/frpcs": {
+		"title": "多frpc",
+		"order": 60,
+		"action": {
+			"type": "view",
+			"path": "frpcs/main"
+		},
+		"depends": {
+			"acl": [ "luci-app-frpcs" ],
+			"uci": { "frpcs": true }
+		}
+	}
+}
