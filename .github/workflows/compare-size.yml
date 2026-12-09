@@ -1,0 +1,70 @@
+name: Compare xfrpc binary sizes (temp)
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout xfrpc source
+        uses: actions/checkout@v4
+        with:
+          repository: liudf0716/xfrpc
+          ref: 5.11.1004
+          path: xfrpc
+
+      - name: Build 4 variants and report sizes
+        run: |
+          docker run --rm -v "$PWD/xfrpc:/src" -w /src alpine:3.21 sh -c '
+            set -e
+            apk add --no-cache cmake make gcc musl-dev linux-headers \
+              openssl-dev openssl-libs-static libevent-dev libevent-static \
+              json-c-dev zlib-dev zlib-static \
+              wolfssl-dev wolfssl-static >/dev/null
+
+            echo "=========================================="
+            echo "VARIANT SIZES (after strip)"
+            echo "=========================================="
+
+            build_variant() {
+              local tag="$1"; shift
+              rm -rf build
+              cmake -B build "$@" -DCMAKE_BUILD_TYPE=Release >/dev/null 2>&1
+              cmake --build build -j"$(nproc)" >/dev/null 2>&1
+              strip build/xfrpc 2>/dev/null || true
+              local sz=$(stat -c%s build/xfrpc)
+              local hr=$(ls -lh build/xfrpc | awk "{print \$5}")
+              echo "$tag : $sz bytes ($hr)"
+              cp build/xfrpc /src/xfrpc-$tag
+            }
+
+            echo -n "A openssl-static   : "; rm -rf build; cmake -B build -DBUILD_STATIC=ON -DUSE_WOLFSSL=OFF -DCMAKE_BUILD_TYPE=Release >/dev/null 2>&1 && cmake --build build -j"$(nproc)" >/dev/null 2>&1 && strip build/xfrpc && stat -c%s build/xfrpc | xargs -I{} echo "{} bytes ($(ls -lh build/xfrpc | awk "{print \$5}"))" || echo BUILD_FAIL
+            cp build/xfrpc /src/xfrpc-openssl-static 2>/dev/null || true
+
+            echo -n "B wolfssl-static   : "; rm -rf build; cmake -B build -DBUILD_STATIC=ON -DUSE_WOLFSSL=ON -DCMAKE_BUILD_TYPE=Release >/dev/null 2>&1 && cmake --build build -j"$(nproc)" >/dev/null 2>&1 && strip build/xfrpc && stat -c%s build/xfrpc | xargs -I{} echo "{} bytes ($(ls -lh build/xfrpc | awk "{print \$5}"))" || echo BUILD_FAIL
+            cp build/xfrpc /src/xfrpc-wolfssl-static 2>/dev/null || true
+
+            echo -n "C openssl-dynamic  : "; rm -rf build; cmake -B build -DBUILD_STATIC=OFF -DUSE_WOLFSSL=OFF -DCMAKE_BUILD_TYPE=Release >/dev/null 2>&1 && cmake --build build -j"$(nproc)" >/dev/null 2>&1 && strip build/xfrpc && stat -c%s build/xfrpc | xargs -I{} echo "{} bytes ($(ls -lh build/xfrpc | awk "{print \$5}"))" || echo BUILD_FAIL
+            cp build/xfrpc /src/xfrpc-openssl-dynamic 2>/dev/null || true
+
+            echo -n "D wolfssl-dynamic  : "; rm -rf build; cmake -B build -DBUILD_STATIC=OFF -DUSE_WOLFSSL=ON -DCMAKE_BUILD_TYPE=Release >/dev/null 2>&1 && cmake --build build -j"$(nproc)" >/dev/null 2>&1 && strip build/xfrpc && stat -c%s build/xfrpc | xargs -I{} echo "{} bytes ($(ls -lh build/xfrpc | awk "{print \$5}"))" || echo BUILD_FAIL
+            cp build/xfrpc /src/xfrpc-wolfssl-dynamic 2>/dev/null || true
+
+            echo "=========================================="
+            echo "=== dynamic deps (openssl-dynamic) ==="
+            ldd /src/xfrpc-openssl-dynamic 2>/dev/null || true
+            echo "=== dynamic deps (wolfssl-dynamic) ==="
+            ldd /src/xfrpc-wolfssl-dynamic 2>/dev/null || true
+          '
+          sudo chown -R "$USER:$USER" xfrpc/
+          ls -lh xfrpc/xfrpc-* 2>/dev/null || true
+
+      - name: Upload all variants
+        uses: actions/upload-artifact@v4
+        with:
+          name: xfrpc-size-variants
+          path: xfrpc/xfrpc-*
+          retention-days: 7
