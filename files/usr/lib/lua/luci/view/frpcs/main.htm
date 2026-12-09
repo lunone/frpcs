@@ -33,17 +33,20 @@
 		<legend class="cbi-section-descr"><%:xfrpc 程序%></legend>
 		<table class="table">
 			<tr>
-				<td style="width:110px"><%:状态%></td>
+				<td style="width:80px;vertical-align:middle"><%:状态%></td>
 				<td>
-					<% if installed then %>
-						<span class="label" style="background:#2ecc71;color:#fff"><%:已安装%></span>
-						<code><%=xpath%></code> <span class="cbi-value-description"><%=ver%></span>
-						&nbsp; <a class="btn cbi-button cbi-button-remove" href="<%=u("remove")%>"><%:删除%></a>
-					<% else %>
-						<span class="label" style="background:#e74c3c;color:#fff"><%:未安装%></span>
-						<span class="cbi-value-description"><%:尚未下载 xfrpc 二进制%></span>
-					<% end %>
-					<a class="btn cbi-button cbi-button-positive" href="<%=u("install")%>" style="margin-left:8px"><%:下载 xfrpc%></a>
+					<div style="display:flex;align-items:center;gap:10px;flex-wrap:nowrap">
+						<% if installed then %>
+							<span class="label" style="background:#2ecc71;color:#fff"><%:已安装%></span>
+							<code><%=xpath%></code>
+							<span class="cbi-value-description" style="display:inline"><%=ver%></span>
+							<a class="btn cbi-button cbi-button-remove" href="<%=u("remove")%>"><%:删除%></a>
+						<% else %>
+							<span class="label" style="background:#e74c3c;color:#fff"><%:未安装%></span>
+							<span class="cbi-value-description" style="display:inline"><%:尚未下载 xfrpc 二进制%></span>
+						<% end %>
+						<a class="btn cbi-button cbi-button-positive" href="<%=u("install")%>"><%:下载 xfrpc%></a>
+					</div>
 				</td>
 			</tr>
 		</table>
