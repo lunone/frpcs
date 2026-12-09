@@ -29,6 +29,14 @@ local function uci_set(section, opt, val)
 end
 local function xfrpc_path() return uci_get("main", "xfrpc_path", "/usr/bin/xfrpc") end
 
+-- 合法实例名：非空，允许中文/字母/数字/下划线/连字符，排除路径穿越与 URL 危险字符
+local function valid_name(name)
+	if not name or name == "" then return false end
+	if name:match("^%s") or name:match("%s$") then return false end
+	if name:match("[%c/\\%.%?%&%=%%#]") then return false end
+	return true
+end
+
 local function inst_list()
 	local rv = {}
 	luci.model.uci.cursor():foreach("frpcs", "instance", function(s)
@@ -121,7 +129,7 @@ end
 function action_save()
 	local name = luci.http.formvalue("name") or ""
 	local content = luci.http.formvalue("content") or ""
-	if not name:match("^[%w_]+$") then
+	if not valid_name(name) then
 		luci.template.render("frpcs/result", { title = "错误", ok = false, msg = "非法实例名" }); return
 	end
 	if not nixio.fs.stat(DIR) then nixio.fs.mkdirr(DIR) end
@@ -147,22 +155,31 @@ end
 
 function action_add()
 	local name = luci.http.formvalue("name") or ""
-	if name:match("^[%w_]+$") then
-		local c = luci.model.uci.cursor()
-		local names = {}
-		c:foreach("frpcs", "instance", function(s) names[s.name or s[".name"]] = true end)
-		if not names[name] then
-			local s = c:add("frpcs", "instance")
-			c:set("frpcs", s, "name", name)
-			c:set("frpcs", s, "enabled", "0")
-			c:commit("frpcs")
-			if not nixio.fs.stat(DIR) then nixio.fs.mkdirr(DIR) end
-			local seed = io.open(DIR .. "/" .. name .. ".toml", "w")
-			if seed then
-				seed:write("# " .. name .. " xfrpc config\nserverAddr = \"\"\nserverPort = 7000\n\n[[proxies]]\nname = \"proxy\"\ntype = \"tcp\"\nlocalIP = \"127.0.0.1\"\nlocalPort = 22\nremotePort = 0\n")
-				seed:close()
-			end
-		end
+	if not valid_name(name) then
+		luci.template.render("frpcs/result", { title = "添加实例", ok = false,
+			msg = "实例名无效：请使用中文、字母、数字、下划线或连字符，不要包含空格、点、斜杠等特殊字符" })
+		return
+	end
+	local c = luci.model.uci.cursor()
+	local names = {}
+	c:foreach("frpcs", "instance", function(s) names[s.name or s[".name"]] = true end)
+	if names[name] then
+		luci.template.render("frpcs/result", { title = "添加实例", ok = false, msg = "实例已存在：" .. name })
+		return
+	end
+	local s = c:add("frpcs", "instance")
+	c:set("frpcs", s, "name", name)
+	c:set("frpcs", s, "enabled", "0")
+	local ok, err = c:commit("frpcs")
+	if not ok then
+		luci.template.render("frpcs/result", { title = "添加实例", ok = false, msg = "保存配置失败：" .. tostring(err) })
+		return
+	end
+	if not nixio.fs.stat(DIR) then nixio.fs.mkdirr(DIR) end
+	local seed = io.open(DIR .. "/" .. name .. ".toml", "w")
+	if seed then
+		seed:write("# " .. name .. " xfrpc config\nserverAddr = \"\"\nserverPort = 7000\n\n[[proxies]]\nname = \"proxy\"\ntype = \"tcp\"\nlocalIP = \"127.0.0.1\"\nlocalPort = 22\nremotePort = 0\n")
+		seed:close()
 	end
 	redirect()
 end

@@ -56,7 +56,7 @@
 		<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 0 8px">
 			<strong class="cbi-section-descr" style="border:0;padding:0"><%:实例列表%></strong>
 			<form method="post" action="<%=u("add")%>" style="margin:0">
-				<input class="cbi-input-text" type="text" name="name" placeholder="<%:实例名称%>" pattern="[A-Za-z0-9_]+" required style="width:130px" />
+				<input class="cbi-input-text" type="text" name="name" placeholder="<%:实例名称%>" title="<%:支持中文、字母、数字、下划线和连字符，不能包含空格和特殊字符%>" required style="width:130px" />
 				<input class="btn cbi-button cbi-button-add" type="submit" value="<%:添加%>" />
 			</form>
 		</div>

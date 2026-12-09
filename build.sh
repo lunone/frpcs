@@ -37,6 +37,9 @@ Description: LuCI for xfrpc multi-instance (多frpc)
  from LuCI, supports custom install path and multiple TOML instances.
  Auto-detects legacy Lua controller or new menu.d LuCI at install time.
 EOF
+# Preserve user config across upgrades — critical: without this, opkg overwrites
+# /etc/config/frpcs (and the user's instances) on every ipk upgrade.
+echo "/etc/config/frpcs" > "$CTRL/conffiles"
 
 tar -C "$CTRL" --numeric-owner -czf "$WORK/control.tar.gz" .
 
