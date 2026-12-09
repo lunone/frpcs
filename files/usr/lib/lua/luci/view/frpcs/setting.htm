@@ -17,14 +17,14 @@
 				<label class="cbi-value-title" for="xpath"><%:安装路径%></label>
 				<div class="cbi-value-field">
 					<input class="cbi-input-text" type="text" id="xpath" name="xfrpc_path" value="<%=xpath%>" />
-					<div class="cbi-value-description"><%:xfrpc 静态二进制保存的完整路径，例如 /usr/bin/xfrpc。%></div>
+					<div class="cbi-value-description"><%:xfrpc 二进制保存的完整路径，例如 /usr/bin/xfrpc。%></div>
 				</div>
 			</div>
 			<div class="cbi-value">
 				<label class="cbi-value-title" for="dlurl"><%:下载 URL%></label>
 				<div class="cbi-value-field">
 					<input class="cbi-input-text" type="text" id="dlurl" name="download_url" value="<%=dlurl%>" placeholder="https://.../xfrpc" />
-					<div class="cbi-value-description"><%:xfrpc 静态二进制的直链，留空则使用内置 GitHub Release 地址。%></div>
+					<div class="cbi-value-description"><%:xfrpc 二进制的直链，默认从本仓库 bin/xfrpc 下载。%></div>
 				</div>
 			</div>
 			<div class="cbi-value">

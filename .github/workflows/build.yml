@@ -1,4 +1,4 @@
-name: Build xfrpc static binary
+name: Build xfrpc dynamic (OpenSSL) and commit to repo
 
 on:
   workflow_dispatch:
@@ -15,6 +15,11 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout this repo
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
       - name: Checkout xfrpc source
         uses: actions/checkout@v4
         with:
@@ -22,13 +27,12 @@ jobs:
           ref: ${{ github.event.inputs.xfrpc_version }}
           path: xfrpc
 
-      - name: Build static xfrpc with Alpine (musl)
+      - name: Build dynamic xfrpc with Alpine (musl + OpenSSL)
         run: |
           docker run --rm -v "$PWD/xfrpc:/src" -w /src alpine:3.21 sh -c '
             apk add --no-cache cmake make gcc musl-dev linux-headers \
-              openssl-dev openssl-libs-static libevent-dev libevent-static \
-              json-c-dev zlib-dev zlib-static &&
-            cmake -B build -DBUILD_STATIC=ON -DUSE_WOLFSSL=OFF -DCMAKE_BUILD_TYPE=Release &&
+              openssl-dev libevent-dev json-c-dev zlib-dev &&
+            cmake -B build -DBUILD_STATIC=OFF -DUSE_WOLFSSL=OFF -DCMAKE_BUILD_TYPE=Release &&
             cmake --build build -j"$(nproc)" &&
             strip build/xfrpc
           '
@@ -36,32 +40,29 @@ jobs:
           ls -lh xfrpc/build/xfrpc
           file xfrpc/build/xfrpc
 
-      - name: Compute checksum
+      - name: Stage binary into bin/ and checksum
         run: |
-          cd xfrpc/build
-          sha256sum xfrpc > xfrpc.sha256
-          cat xfrpc.sha256
+          cp xfrpc/build/xfrpc bin/xfrpc
+          chmod 0755 bin/xfrpc
+          cd bin && sha256sum xfrpc > xfrpc.sha256 && cat xfrpc.sha256
 
-      - name: Upload artifacts
+      - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: xfrpc-x86_64-static
+          name: xfrpc-x86_64-dynamic-openssl
           path: |
-            xfrpc/build/xfrpc
-            xfrpc/build/xfrpc.sha256
+            bin/xfrpc
+            bin/xfrpc.sha256
           retention-days: 90
 
-      - name: Create release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: xfrpc-${{ github.event.inputs.xfrpc_version }}
-          name: xfrpc ${{ github.event.inputs.xfrpc_version }} (static x86_64)
-          body: |
-            Static xfrpc binary for OpenWrt x86_64, built with Alpine musl.
-            Source: liudf0716/xfrpc @ ${{ github.event.inputs.xfrpc_version }}
-            Use with luci-app-frpcs (菜单"多frpc") to manage instances.
-          files: |
-            xfrpc/build/xfrpc
-            xfrpc/build/xfrpc.sha256
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Commit binary to repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bin/xfrpc bin/xfrpc.sha256
+          if git diff --cached --quiet; then
+            echo "No binary change, skip commit"
+          else
+            git commit -m "chore: update xfrpc binary (dynamic/OpenSSL, ${{ github.event.inputs.xfrpc_version }})"
+            git push origin HEAD:main
+          fi

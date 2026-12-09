@@ -24,7 +24,7 @@ return view.extend({
 			default: '/usr/bin/xfrpc'
 		});
 		s.option(L.form.Value, 'download_url', _('下载 URL'), {
-			default: 'https://github.com/lunone/frpcs-openwrt/releases/download/xfrpc-5.11.1004/xfrpc'
+			default: 'https://raw.githubusercontent.com/lunone/frpcs/main/bin/xfrpc'
 		});
 		s.option(L.form.Value, 'sha256_url', _('SHA256 URL (可选)'));
 

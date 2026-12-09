@@ -3,8 +3,8 @@
 
 config general 'main'
 	option xfrpc_path '/usr/bin/xfrpc'
-	option download_url 'https://github.com/lunone/frpcs-openwrt/releases/download/xfrpc-5.11.1004/xfrpc'
-	option sha256_url 'https://github.com/lunone/frpcs-openwrt/releases/download/xfrpc-5.11.1004/xfrpc.sha256'
+	option download_url 'https://raw.githubusercontent.com/lunone/frpcs/main/bin/xfrpc'
+	option sha256_url 'https://raw.githubusercontent.com/lunone/frpcs/main/bin/xfrpc.sha256'
 
 # Each instance reads /etc/frpcs/<name>.toml
 # config instance 'main'
