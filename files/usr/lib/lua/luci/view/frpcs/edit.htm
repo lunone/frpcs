@@ -1,0 +1,24 @@
+<%+header%>
+<%
+	local function u(...) return luci.dispatcher.build_url("admin/services/frpcs", ...) end
+%>
+<div class="cbi-map">
+	<h2 name="content_title"><%:编辑配置%> <small><%=name%></small></h2>
+	<div class="cbi-map-descr"><%:直接编辑 xfrpc 的 TOML 配置，保存后自动重载服务。%></div>
+
+	<form method="post" action="<%=u("save")%>" class="cbi-section-node">
+		<input type="hidden" name="name" value="<%=name%>" />
+		<fieldset class="cbi-section">
+			<legend class="cbi-section-descr">/etc/frpcs/<%=name%>.toml</legend>
+			<div class="cbi-value">
+				<textarea class="cbi-input-text" name="content" spellcheck="false" style="width:100%;height:380px;font-family:monospace;font-size:12px;line-height:1.5"><%=content%></textarea>
+				<div class="cbi-value-description"><%:提示：若连接 frps 报 TLS 错误，请在 transport 中设置 tls.enable = false。%></div>
+			</div>
+		</fieldset>
+		<div class="cbi-section-actions">
+			<input class="btn cbi-button cbi-button-save" type="submit" value="<%:保存并重载%>" />
+			<a class="btn cbi-button cbi-button-neutral" href="<%=u()%>"><%:返回%></a>
+		</div>
+	</form>
+</div>
+<%+footer%>

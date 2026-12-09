@@ -1,0 +1,44 @@
+<%+header%>
+<%
+	local c = luci.model.uci.cursor()
+	local xpath = c:get("frpcs", "main", "xfrpc_path") or "/usr/bin/xfrpc"
+	local dlurl = c:get("frpcs", "main", "download_url") or ""
+	local shaurl = c:get("frpcs", "main", "sha256_url") or ""
+	local function u(...) return luci.dispatcher.build_url("admin/services/frpcs", ...) end
+%>
+<div class="cbi-map">
+	<h2 name="content_title"><%:下载设置%></h2>
+	<div class="cbi-map-descr"><%:设置 xfrpc 二进制的安装路径与下载地址。界面不含二进制本体，由你自行下载、校验与删除。%></div>
+
+	<form method="post" action="<%=u("setting_save")%>" class="cbi-section-node">
+		<fieldset class="cbi-section">
+			<legend class="cbi-section-descr"><%:程序设置%></legend>
+			<div class="cbi-value">
+				<label class="cbi-value-title" for="xpath"><%:安装路径%></label>
+				<div class="cbi-value-field">
+					<input class="cbi-input-text" type="text" id="xpath" name="xfrpc_path" value="<%=xpath%>" />
+					<div class="cbi-value-description"><%:xfrpc 静态二进制保存的完整路径，例如 /usr/bin/xfrpc。%></div>
+				</div>
+			</div>
+			<div class="cbi-value">
+				<label class="cbi-value-title" for="dlurl"><%:下载 URL%></label>
+				<div class="cbi-value-field">
+					<input class="cbi-input-text" type="text" id="dlurl" name="download_url" value="<%=dlurl%>" placeholder="https://.../xfrpc" />
+					<div class="cbi-value-description"><%:xfrpc 静态二进制的直链，留空则使用内置 GitHub Release 地址。%></div>
+				</div>
+			</div>
+			<div class="cbi-value">
+				<label class="cbi-value-title" for="shaurl"><%:SHA256 URL%></label>
+				<div class="cbi-value-field">
+					<input class="cbi-input-text" type="text" id="shaurl" name="sha256_url" value="<%=shaurl%>" placeholder="https://.../xfrpc.sha256" />
+					<div class="cbi-value-description"><%:可选。校验文件直链，用于验证下载的二进制完整性。%></div>
+				</div>
+			</div>
+		</fieldset>
+		<div class="cbi-section-actions">
+			<input class="btn cbi-button cbi-button-apply" type="submit" value="<%:保存%>" />
+			<a class="btn cbi-button cbi-button-neutral" href="<%=u()%>"><%:返回%></a>
+		</div>
+	</form>
+</div>
+<%+footer%>

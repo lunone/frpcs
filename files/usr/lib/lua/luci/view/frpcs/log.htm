@@ -1,0 +1,20 @@
+<%+header%>
+<%
+	local function u(...) return luci.dispatcher.build_url("admin/services/frpcs", ...) end
+%>
+<div class="cbi-map">
+	<h2 name="content_title"><%:运行日志%></h2>
+	<div class="cbi-map-descr"><%:xfrpc 各实例最近的系统日志。%></div>
+
+	<fieldset class="cbi-section">
+		<legend class="cbi-section-descr"><%:日志内容%></legend>
+		<div style="padding:10px">
+			<pre style="background:#f5f5f5;border:1px solid #ddd;border-radius:4px;padding:12px;max-height:480px;overflow:auto;font-family:monospace;font-size:12px;white-space:pre-wrap;word-break:break-all"><%=log%></pre>
+		</div>
+	</fieldset>
+
+	<div class="cbi-section-actions">
+		<a class="btn cbi-button cbi-button-neutral" href="<%=u()%>"><%:返回%></a>
+	</div>
+</div>
+<%+footer%>

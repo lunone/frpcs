@@ -22,6 +22,11 @@ opkg install luci-app-frpcs_1.0.0_all.ipk
 
 Menu: **服务 → 多frpc**. Then on the page: download xfrpc (URL pre-filled), add instances, paste TOML configs, enable.
 
+> v1.0.1: the UI now renders through LuCI template views (`view/frpcs/*.htm` with
+> `<%+header%>` / `<%+footer%>`), so it is wrapped in the router's standard
+> top nav + left sidebar and uses the theme's native `cbi-map` / `table` /
+> `btn cbi-button` styles — matching built-in plugins instead of raw HTML.
+
 ## Multi-instance
 
 - UCI: `/etc/config/frpcs` — `config general 'main'` holds binary path + download URL; each `config instance` section maps to `/etc/frpcs/<name>.toml`.

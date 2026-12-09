@@ -1,0 +1,23 @@
+<%+header%>
+<%
+	local function u(...) return luci.dispatcher.build_url("admin/services/frpcs", ...) end
+%>
+<div class="cbi-map">
+	<h2 name="content_title"><%=title%></h2>
+	<div class="cbi-map-descr"><%:操作结果%></div>
+
+	<fieldset class="cbi-section">
+		<div style="padding:14px">
+			<% if ok then %>
+				<p style="color:#2ecc71;font-weight:bold"><%=msg%></p>
+			<% else %>
+				<p style="color:#e74c3c;font-weight:bold"><%=msg%></p>
+			<% end %>
+		</div>
+	</fieldset>
+
+	<div class="cbi-section-actions">
+		<a class="btn cbi-button cbi-button-apply" href="<%=u()%>"><%:返回实例列表%></a>
+	</div>
+</div>
+<%+footer%>
