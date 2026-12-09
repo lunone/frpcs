@@ -29,6 +29,7 @@ jobs:
             cmake --build build -j"$(nproc)" &&
             strip build/xfrpc
           '
+          sudo chown -R "$USER:$USER" xfrpc/build
           ls -lh xfrpc/build/xfrpc
           file xfrpc/build/xfrpc
 
