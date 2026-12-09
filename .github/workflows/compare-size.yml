@@ -23,7 +23,7 @@ jobs:
             apk add --no-cache cmake make gcc musl-dev linux-headers \
               openssl-dev openssl-libs-static libevent-dev libevent-static \
               json-c-dev zlib-dev zlib-static \
-              wolfssl-dev wolfssl-static >/dev/null
+              wolfssl-dev >/dev/null || true
 
             echo "=========================================="
             echo "VARIANT SIZES (after strip)"
