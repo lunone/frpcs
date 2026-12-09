@@ -12,13 +12,13 @@ OpenWrt LuCI app for managing **multiple xfrpc instances**, with a **decoupled**
 |---|---|
 | `lunone/frpcs` (this repo) | LuCI app + prebuilt xfrpc binary in `bin/` + GitHub Actions |
 
-The **prebuilt xfrpc binary lives in this repo** at `bin/xfrpc` (~471 KB, dynamic build with OpenSSL), so the default download URL is a short raw link:
+The **prebuilt xfrpc binary lives in this repo** at the root as `xfrpc` (~471 KB, dynamic build with OpenSSL), so the default download URL is a short raw link:
 
 ```
-https://raw.githubusercontent.com/lunone/frpcs/main/bin/xfrpc
+https://raw.githubusercontent.com/lunone/frpcs/main/xfrpc
 ```
 
-It is built by GitHub Actions (`.github/workflows/build.yml`) from [liudf0716/xfrpc](https://github.com/liudf0716/xfrpc) tag `5.11.1004` with Alpine musl, dynamically linked, and committed back into `bin/`. A matching `bin/xfrpc.sha256` is provided.
+It is built by GitHub Actions (`.github/workflows/build.yml`) from [liudf0716/xfrpc](https://github.com/liudf0716/xfrpc) tag `5.11.1004` with Alpine musl, dynamically linked, and committed back into the repo root. A matching `xfrpc.sha256` is provided.
 
 > This is the **dynamic OpenSSL** variant (~471 KB), not the static one (~5 MB). It needs these packages on the router: `libevent2`, `libevent2-openssl`, `libjson-c`, `zlib`, `libopenssl` (all present on standard OpenWrt 24.10 x86_64 images).
 
