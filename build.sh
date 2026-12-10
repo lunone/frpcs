@@ -41,6 +41,17 @@ EOF
 # /etc/config/frpcs (and the user's instances) on every ipk upgrade.
 echo "/etc/config/frpcs" > "$CTRL/conffiles"
 
+# Clear LuCI bytecode cache on install/upgrade: ccache.lua ignores mtime and
+# loads cached bytecode whenever it exists, so an upgraded controller would
+# otherwise stay stale until the cache is removed manually.
+cat > "$CTRL/postinst" <<'POSTEOF'
+#!/bin/sh
+rm -f /tmp/luci-indexcache
+rm -f /tmp/luci-modulecache/6C7563692E636F6E74726F6C6C65722E6672706373
+exit 0
+POSTEOF
+chmod 0755 "$CTRL/postinst"
+
 tar -C "$CTRL" --numeric-owner -czf "$WORK/control.tar.gz" .
 
 # ---- ipk (ar archive) ----

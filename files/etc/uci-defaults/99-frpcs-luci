@@ -36,4 +36,9 @@ fi
 # Ensure config dir exists
 mkdir -p /etc/frpcs
 
+# Clear LuCI bytecode/index cache so controller changes take effect immediately
+# after install/upgrade (otherwise stale cached bytecode masks the new controller).
+rm -f /tmp/luci-indexcache
+rm -f /tmp/luci-modulecache/6C7563692E636F6E74726F6C6C65722E6672706373
+
 exit 0

@@ -61,8 +61,9 @@ local function redirect() luci.http.redirect(url()) end
 function action_main()   luci.template.render("frpcs/main") end
 function action_setting() luci.template.render("frpcs/setting") end
 
-function action_edit()
-	local name = arg[1] or ""
+function action_edit(name, ...)
+	-- 老式 LuCI 通过函数参数传递 URL 段；兼容 arg 表
+	name = name or arg[1] or ""
 	if not find_inst(name) then
 		luci.template.render("frpcs/result", { title = "错误", ok = false, msg = "实例不存在: " .. name })
 		return
@@ -139,8 +140,9 @@ function action_save()
 	redirect()
 end
 
-function action_toggle()
-	local section, val = arg[1] or "", arg[2]
+function action_toggle(section, val, ...)
+	section = section or arg[1] or ""
+	val = val or arg[2]
 	local c = luci.model.uci.cursor()
 	c:set("frpcs", section, "enabled", val == "1" and "1" or "0")
 	c:commit("frpcs")
@@ -178,14 +180,28 @@ function action_add()
 	if not nixio.fs.stat(DIR) then nixio.fs.mkdirr(DIR) end
 	local seed = io.open(DIR .. "/" .. name .. ".toml", "w")
 	if seed then
-		seed:write("# " .. name .. " xfrpc config\nserverAddr = \"\"\nserverPort = 7000\n\n[[proxies]]\nname = \"proxy\"\ntype = \"tcp\"\nlocalIP = \"127.0.0.1\"\nlocalPort = 22\nremotePort = 0\n")
+		seed:write("# " .. name .. " xfrpc config\n" .. [==[
+# frpc 运行在路由器上，被代理的服务可以是任意 frpc 可访问的地址：
+#   localIP = 127.0.0.1      -> 路由器本机
+#   localIP = 192.168.63.50  -> 局域网其它设备 (NAS / 摄像头 / 服务器等)
+# serverAddr/serverPort 填你的 frps 服务端地址
+serverAddr = ""
+serverPort = 7000
+
+[[proxies]]
+name = "proxy"
+type = "tcp"
+localIP = "127.0.0.1"
+localPort = 22
+remotePort = 0
+]==])
 		seed:close()
 	end
 	redirect()
 end
 
-function action_delete()
-	local section = arg[1] or ""
+function action_delete(section, ...)
+	section = section or arg[1] or ""
 	local c = luci.model.uci.cursor()
 	local name = c:get("frpcs", section, "name") or section
 	c:delete("frpcs", section)
