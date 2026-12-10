@@ -57,6 +57,41 @@ end
 local function url(...) return luci.dispatcher.build_url("admin/services/frpcs", ...) end
 local function redirect() luci.http.redirect(url()) end
 
+-- 规范化从浏览器粘贴进来的 TOML：
+-- 1) 浏览器表单会把换行提交成 CRLF，而 xfrpc 的 TOML 解析器不接受 \r；
+-- 2) 从 Web 面板复制的配置常把长字符串(如 auth.token)折行，闭合引号掉到下一行。
+local function normalize_toml(s)
+	s = s:gsub("\r\n", "\n"):gsub("\r", "\n")
+	local out, pending = {}, nil
+	for line in (s .. "\n"):gmatch("([^\n]*)\n") do
+		local trimmed = line:match("^%s*(.-)%s*$")
+		if pending then
+			-- 上一行字符串未闭合，本行应以引号开头（即被折行的闭合引号）
+			if trimmed:sub(1, 1) == '"' then
+				out[#out+1] = pending .. '"' .. trimmed:sub(2)
+			else
+				out[#out+1] = pending
+				out[#out+1] = line
+			end
+			pending = nil
+		elseif trimmed:sub(1, 1) ~= "#" then
+			-- 统计未转义双引号数：奇数为字符串未闭合
+			local q, i = 0, 1
+			while i <= #line do
+				local ch = line:sub(i, i)
+				if ch == "\\" then i = i + 2
+				elseif ch == '"' then q = q + 1; i = i + 1
+				else i = i + 1 end
+			end
+			if q % 2 == 1 then pending = line else out[#out+1] = line end
+		else
+			out[#out+1] = line
+		end
+	end
+	if pending then out[#out+1] = pending end
+	return table.concat(out, "\n")
+end
+
 -- 显示动作：统一用 template 渲染，套用 LuCI 标准框架与样式
 function action_main()   luci.template.render("frpcs/main") end
 function action_setting() luci.template.render("frpcs/setting") end
@@ -133,6 +168,7 @@ function action_save()
 	if not valid_name(name) then
 		luci.template.render("frpcs/result", { title = "错误", ok = false, msg = "非法实例名" }); return
 	end
+	content = normalize_toml(content)
 	if not nixio.fs.stat(DIR) then nixio.fs.mkdirr(DIR) end
 	local f = io.open(DIR .. "/" .. name .. ".toml", "w")
 	if f then f:write(content); f:close() end
