@@ -17,6 +17,17 @@ const STYLE = `
 .frpcs-state-bad  { color: color-mix(in srgb, #d14d4d 70%, currentColor); font-weight: 600; }
 .frpcs-note { color: var(--text-color-medium); font-size: 12px; }
 .frpcs-ops { display: flex; flex-wrap: wrap; gap: 4px; }
+/* Section header: title on the left, actions on the right (like honk's .right). */
+.frpcs-sec-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.frpcs-sec-head strong.cbi-section-descr { padding: 0; border: 0; font-weight: 600; }
+/* Simple label/value row without the 180px form label gutter of .cbi-value. */
+.frpcs-info-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 6px; }
+.frpcs-info-label { flex: 0 0 5em; color: var(--text-color-medium); }
+.frpcs-info-value { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* This page is display + link actions only; no form to save/apply/reset. */
+body > #maincontent > .cbi-map > .cbi-page-actions,
+.cbi-page-actions:has(~ .frpcs-page),
+body:has(.frpcs-page) .cbi-page-actions { display: none; }
 `;
 
 function u() {
@@ -43,16 +54,16 @@ return view.extend({
 	render: function(data) {
 		document.head.appendChild(E('style', {}, STYLE));
 
-		const page = E('div', { 'class': 'cbi-map' });
+		const page = E('div', { 'class': 'cbi-map frpcs-page' });
 		page.appendChild(E('h2', { 'name': 'content' }, [
 			_('多frpc'), ' ', E('small', {}, _('frpc 多实例管理'))
 		]));
 		page.appendChild(E('p', { 'class': 'cbi-map-descr' },
 			_('官方 frpc (fatedier/frp) 的多实例管理。程序路径在「路径设置」里指定，实例各自一份 TOML 配置。')));
 
-		/* ---- frpc 程序 ---- */
-		const progRows = [];
-
+		/* ---- frpc 程序 ----
+		 * Plain labelled rows (not .cbi-value): the theme gives .cbi-value-title a
+		 * fixed 180px right-aligned column, which leaves a big empty gutter here. */
 		const stateField = [];
 		if (data.installed) {
 			stateField.push(badge('frpcs-state-ok', _('已安装')), ' ', data.version);
@@ -65,27 +76,27 @@ return view.extend({
 			stateField.push(badge('frpcs-state-bad', _('未安装')), ' ',
 				E('a', { 'class': 'btn cbi-button cbi-button-positive', 'href': u('install') }, _('下载 frpc')));
 		}
-		progRows.push(E('div', { 'class': 'cbi-value' }, [
-			E('label', { 'class': 'cbi-value-title' }, _('状态')),
-			E('div', { 'class': 'cbi-value-field' }, stateField)
-		]));
 
 		const pathField = [ E('code', {}, data.path) ];
 		if (data.installed && data.lowver)
 			pathField.push(' ', badge('frpcs-state-warn', _('版本偏低')), ' ',
 				E('span', { 'class': 'frpcs-note' }, _('Sakura Frp 需要 0.72.0 及以上')));
-		progRows.push(E('div', { 'class': 'cbi-value' }, [
-			E('label', { 'class': 'cbi-value-title' }, _('程序路径')),
-			E('div', { 'class': 'cbi-value-field' }, pathField)
-		]));
 
-		const progSec = E('fieldset', { 'class': 'cbi-section' },
-			[ E('legend', { 'class': 'cbi-section-descr' }, _('frpc 程序')) ].concat(progRows));
-		progSec.appendChild(E('div', { 'class': 'cbi-value' }, [
-			E('div', { 'class': 'cbi-value-field' }, [
+		function infoRow(label, nodes) {
+			return E('div', { 'class': 'frpcs-info-row' }, [
+				E('span', { 'class': 'frpcs-info-label' }, label),
+				E('span', { 'class': 'frpcs-info-value' }, nodes)
+			]);
+		}
+
+		const progSec = E('fieldset', { 'class': 'cbi-section' }, [
+			E('div', { 'class': 'frpcs-sec-head' }, [
+				E('strong', { 'class': 'cbi-section-descr' }, _('frpc 程序')),
 				E('a', { 'class': 'btn cbi-button cbi-button-action', 'href': u('setting') }, _('路径设置'))
-			])
-		]));
+			]),
+			infoRow(_('状态'), stateField),
+			infoRow(_('程序路径'), pathField)
+		]);
 		page.appendChild(progSec);
 
 		/* ---- 实例列表 ---- */
