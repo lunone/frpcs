@@ -1,4 +1,5 @@
 <%+header%>
+<link rel="stylesheet" href="/luci-static/frpcs/frpcs.css" />
 <%
 	local function u(...) return luci.dispatcher.build_url("admin/services/frpcs", ...) end
 	local mb = size / 1048576
@@ -11,7 +12,7 @@
 	<fieldset class="cbi-section">
 		<div style="padding:14px">
 			<p><%:已下载%> <strong><%=string.format("%.1f", mb)%> MB</strong>
-				<span class="cbi-value-description" style="display:inline"><%:（约 15 MB 的 release 压缩包）%></span></p>
+				<span class="frpcs-note"><%:（约 15 MB 的 release 压缩包）%></span></p>
 			<div style="height:10px;background:var(--background-color-low);border-radius:5px;overflow:hidden">
 				<div style="height:100%;width:<%=pct%>%;background:var(--primary-color-high)"></div>
 			</div>

@@ -1,4 +1,5 @@
 <%+header%>
+<link rel="stylesheet" href="/luci-static/frpcs/frpcs.css" />
 <%
 	local function u(...) return luci.dispatcher.build_url("admin/services/frpcs", ...) end
 	insts = insts or {}
@@ -10,7 +11,7 @@
 	<fieldset class="cbi-section">
 		<div style="display:flex;align-items:center;gap:8px;padding:2px 0 8px">
 			<strong class="cbi-section-descr" style="border:0;padding:0"><%:实例状态%></strong>
-			<span class="cbi-value-description" style="display:inline"><%=up%> / <%=#insts%> <%:运行中%></span>
+			<span class="frpcs-note"><%=up%> / <%=#insts%> <%:运行中%></span>
 		</div>
 		<table class="table">
 			<thead>
@@ -22,7 +23,7 @@
 			</thead>
 			<tbody>
 				<% if #insts == 0 then %>
-				<tr><td colspan="3" class="cbi-value-description" style="text-align:center;padding:16px"><%:暂无实例%></td></tr>
+				<tr><td colspan="3" class="frpcs-note" style="text-align:center;padding:16px"><%:暂无实例%></td></tr>
 				<% end %>
 				<% for _, ins in ipairs(insts) do %>
 				<tr>
@@ -30,10 +31,10 @@
 					<td>
 						<% if ins.state == "conn" then %>
 							<span class="label" style="background:var(--success-color-high);color:var(--on-success-color)"><%:运行中%></span>
-							<span class="cbi-value-description" style="display:inline"><%:已连接 frps%></span>
+							<span class="frpcs-note"><%:已连接 frps%></span>
 						<% elseif ins.state == "noconn" then %>
 							<span class="label" style="background:var(--warn-color-high);color:var(--on-warn-color)"><%:运行中%></span>
-							<span class="cbi-value-description" style="display:inline"><%:尚未连上 frps%></span>
+							<span class="frpcs-note"><%:尚未连上 frps%></span>
 						<% elseif ins.state == "run" then %>
 							<span class="label" style="background:var(--success-color-high);color:var(--on-success-color)"><%:运行中%></span>
 						<% elseif ins.state == "nofile" then %>
@@ -55,7 +56,7 @@
 		<legend class="cbi-section-descr"><%:最近日志%></legend>
 		<div style="padding:10px">
 			<pre style="background:var(--background-color-low);border:1px solid var(--border-color-high);color:var(--text-color-high);border-radius:4px;padding:12px;max-height:360px;overflow:auto;font-family:monospace;font-size:12px;white-space:pre-wrap;word-break:break-all"><%=log%></pre>
-			<div class="cbi-value-description" style="padding:6px 12px"><%:注：这里是系统日志中最近的 20 条 frpc 记录。若实例显示「运行中 · 尚未连上 frps」，重点看 login to server failed / session shutdown / start proxy success 这几类消息。%></div>
+			<div class="frpcs-note" style="padding:6px 12px"><%:注：这里是系统日志中最近的 20 条 frpc 记录。若实例显示「运行中 · 尚未连上 frps」，重点看 login to server failed / session shutdown / start proxy success 这几类消息。%></div>
 		</div>
 	</fieldset>
 

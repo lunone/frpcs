@@ -1,4 +1,5 @@
 <%+header%>
+<link rel="stylesheet" href="/luci-static/frpcs/frpcs.css" />
 <%
 	local c = luci.model.uci.cursor()
 	local xpath = c:get("frpcs", "main", "frpc_path")
@@ -47,7 +48,7 @@
 					<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
 						<% if installed then %>
 							<span class="label" style="background:var(--success-color-high);color:var(--on-success-color)"><%:已安装%></span>
-							<span class="cbi-value-description" style="display:inline"><%=ver%></span>
+							<span class="frpcs-note"><%=ver%></span>
 							<% if owned then %>
 								<a class="btn cbi-button cbi-button-remove" href="<%=u("remove")%>"><%:删除%></a>
 							<% end %>
@@ -60,11 +61,11 @@
 						<% end %>
 					</div>
 					<div style="margin-top:6px">
-						<span class="cbi-value-description" style="display:inline"><%:程序路径%>：</span>
+						<span class="frpcs-note"><%:程序路径%>：</span>
 						<code><%=xpath%></code>
 						<% if installed and lowver then %>
 							<span class="label" style="background:var(--warn-color-high);color:var(--on-warn-color);margin-left:6px"><%:版本偏低%></span>
-							<span class="cbi-value-description" style="display:inline"><%:Sakura Frp 需要 0.72.0 及以上%></span>
+							<span class="frpcs-note"><%:Sakura Frp 需要 0.72.0 及以上%></span>
 						<% end %>
 					</div>
 				</td>
@@ -76,7 +77,7 @@
 		<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 0 8px;flex-wrap:wrap">
 			<div style="display:flex;align-items:center;gap:8px">
 				<strong class="cbi-section-descr" style="border:0;padding:0"><%:实例列表%></strong>
-				<span class="cbi-value-description" style="display:inline">
+				<span class="frpcs-note">
 					<% if #insts > 0 then %><%=#insts%> <%:个实例%> · <%=running_n%> <%:个运行中%><% else %><%:暂无实例%><% end %>
 				</span>
 			</div>
@@ -89,7 +90,7 @@
 				</form>
 			</div>
 		</div>
-		<table class="table cbi-section-table">
+		<table class="table cbi-section-table frpcs-table">
 			<thead>
 				<tr class="cbi-section-table-titles">
 					<th><%:实例%></th>
@@ -100,11 +101,11 @@
 			</thead>
 			<tbody>
 				<% if #insts == 0 then %>
-				<tr><td colspan="4" class="cbi-value-description" style="text-align:center;padding:20px"><%:暂无实例，请在右上角添加%></td></tr>
+				<tr><td colspan="4" class="frpcs-note" style="text-align:center;padding:20px"><%:暂无实例，请在右上角添加%></td></tr>
 				<% end %>
 				<% for _, ins in ipairs(insts) do %>
 				<tr class="cbi-section-table-row">
-					<td><strong><%=ins.name%></strong><br /><code class="cbi-value-description">/etc/frpcs/<%=ins.name%>.toml</code></td>
+					<td><strong><%=ins.name%></strong><br /><code class="frpcs-note">/etc/frpcs/<%=ins.name%>.toml</code></td>
 					<td>
 						<% if ins.enabled then %>
 							<span class="label" style="background:var(--success-color-high);color:var(--on-success-color)"><%:已启用%></span>
@@ -115,20 +116,20 @@
 					<td>
 						<% if ins.state == "conn" then %>
 							<span class="label" style="background:var(--success-color-high);color:var(--on-success-color)"><%:运行中%></span>
-							<span class="cbi-value-description" style="display:inline"><%:已连接 frps%></span>
+							<span class="frpcs-note"><%:已连接 frps%></span>
 						<% elseif ins.state == "noconn" then %>
 							<span class="label" style="background:var(--warn-color-high);color:var(--on-warn-color)"><%:运行中%></span>
-							<span class="cbi-value-description" style="display:inline"><%:尚未连上 frps，检查配置或查看日志%></span>
+							<span class="frpcs-note"><%:尚未连上 frps，检查配置或查看日志%></span>
 						<% elseif ins.state == "run" then %>
 							<span class="label" style="background:var(--success-color-high);color:var(--on-success-color)"><%:运行中%></span>
 						<% elseif ins.state == "nofile" then %>
 							<span class="label" style="background:var(--warn-color-high);color:var(--on-warn-color)"><%:配置缺失%></span>
-							<span class="cbi-value-description" style="display:inline"><%:请先编辑并保存配置%></span>
+							<span class="frpcs-note"><%:请先编辑并保存配置%></span>
 						<% elseif ins.state == "down" then %>
 							<span class="label" style="background:var(--error-color-high);color:var(--on-error-color)"><%:未运行%></span>
-							<span class="cbi-value-description" style="display:inline"><%:进程不存在%></span>
+							<span class="frpcs-note"><%:进程不存在%></span>
 						<% else %>
-							<span class="cbi-value-description" style="display:inline">—</span>
+							<span class="frpcs-note">—</span>
 						<% end %>
 					</td>
 					<td style="white-space:nowrap">

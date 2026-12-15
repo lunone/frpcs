@@ -1,0 +1,17 @@
+/* luci-app-frpcs theme helpers.
+   Use .frpcs-note for inline secondary text: LuCI's .cbi-value-description
+   prepends a blue "?" help icon, which is wrong for plain inline labels. */
+.frpcs-note {
+	color: var(--text-color-medium);
+	font-size: 12px;
+}
+
+/* Keep the instance table compact and aligned; default .table cells expand
+   to fill the container and leave large gaps with short content. */
+.frpcs-table {
+	table-layout: fixed;
+}
+.frpcs-table th:nth-child(1), .frpcs-table td:nth-child(1) { width: 24%; }
+.frpcs-table th:nth-child(2), .frpcs-table td:nth-child(2) { width: 12%; }
+.frpcs-table th:nth-child(3), .frpcs-table td:nth-child(3) { width: 30%; }
+.frpcs-table th:nth-child(4), .frpcs-table td:nth-child(4) { width: 34%; white-space: nowrap; }

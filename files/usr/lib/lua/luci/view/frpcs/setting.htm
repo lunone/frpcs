@@ -1,4 +1,5 @@
 <%+header%>
+<link rel="stylesheet" href="/luci-static/frpcs/frpcs.css" />
 <%
 	local c = luci.model.uci.cursor()
 	local fpath = c:get("frpcs", "main", "frpc_path")
@@ -76,9 +77,9 @@
 							<code><%=it.path%></code>
 							<% if it.path == fpath then %><span class="label" style="background:var(--primary-color-high);color:var(--on-primary-color);margin-left:6px"><%:当前%></span><% end %>
 							<% if it.exists and not it.ok then %>
-								<span class="cbi-value-description" style="display:inline"><%:文件存在但无法执行，不能使用%></span>
+								<span class="frpcs-note"><%:文件存在但无法执行，不能使用%></span>
 							<% elseif not it.exists then %>
-								<span class="cbi-value-description" style="display:inline"><%:文件不存在（选它则下载安装到这里）%></span>
+								<span class="frpcs-note"><%:文件不存在（选它则下载安装到这里）%></span>
 							<% end %>
 						</td>
 						<td><% if it.ok then %><%=it.ver%><% else %>—<% end %></td>
@@ -122,7 +123,7 @@
 						<code><%=mach%></code> → <code>linux_<%=arch%></code>
 					<% else %>
 						<code><%=mach%></code>
-						<span class="cbi-value-description" style="display:inline"><%:无法自动匹配官方架构，请手动填写下载地址%></span>
+						<span class="frpcs-note"><%:无法自动匹配官方架构，请手动填写下载地址%></span>
 					<% end %>
 				</div>
 			</div>
