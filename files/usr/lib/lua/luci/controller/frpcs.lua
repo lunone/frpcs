@@ -2,7 +2,10 @@ module("luci.controller.frpcs", package.seeall)
 
 function index()
 	if not nixio.fs.access("/etc/config/frpcs") then return end
-	entry({"admin", "services", "frpcs"}, call("action_main"), _("多frpc"), 60).dependent = true
+	-- The main page is a LuCI JS view (see www/luci-static/resources/view/frpcs/main.js),
+	-- registered through menu.d.  Only the AJAX data source and the action endpoints
+	-- are declared here as traditional call() nodes.
+	entry({"admin", "services", "frpcs", "data"}, call("action_data")).leaf = true
 	entry({"admin", "services", "frpcs", "edit"}, call("action_edit")).leaf = true
 	entry({"admin", "services", "frpcs", "save"}, call("action_save")).leaf = true
 	entry({"admin", "services", "frpcs", "toggle"}, call("action_toggle")).leaf = true
@@ -227,8 +230,33 @@ local function normalize_toml(s)
 	return table.concat(out, "\n")
 end
 
--- 显示动作：统一用 template 渲染，套用 LuCI 标准框架与样式
-function action_main()   luci.template.render("frpcs/main", { insts = scan_instances() }) end
+-- JSON data source for the LuCI JS view (frpcs/main.js).
+-- The view builds the page with E() and LuCI standard classes; this endpoint
+-- only supplies state, exactly like honk keeps its RPC layer separate.
+function action_data()
+	local path = client_path()
+	local exists = nixio.fs.access(path) and true or false
+	local installed, ver = probe(path)
+	local owned = is_owned(path)
+	local lowver = false
+	do
+		local a, b = ver:match("^(%d+)%.(%d+)")
+		if a and b and (tonumber(a) * 100 + tonumber(b)) < 72 then lowver = true end
+	end
+	local insts = scan_instances()
+	local running_n = 0
+	for _, ins in ipairs(insts) do
+		if ins.state == "conn" or ins.state == "run" or ins.state == "noconn" then
+			running_n = running_n + 1
+		end
+	end
+	luci.http.prepare_content("application/json")
+	luci.http.write_json({
+		path = path, exists = exists, installed = installed, version = ver,
+		owned = owned, lowver = lowver, insts = insts, running_n = running_n,
+	})
+end
+
 function action_setting() luci.template.render("frpcs/setting") end
 
 function action_edit(name, ...)
