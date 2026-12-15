@@ -1,50 +1,70 @@
 <%+header%>
 <%
-	local xpath = luci.model.uci.cursor():get("frpcs", "main", "xfrpc_path") or "/usr/bin/xfrpc"
-	local installed = nixio.fs.access(xpath) and true or false
-	local ver = ""
-	if installed then
-		local p = io.popen(xpath .. " -v 2>&1 | head -1")
-		if p then ver = (p:read("*l") or ""); p:close() end
+	local c = luci.model.uci.cursor()
+	local xpath = c:get("frpcs", "main", "frpc_path")
+	if not xpath or xpath == "" then xpath = c:get("frpcs", "main", "xfrpc_path") end
+	if not xpath or xpath == "" then xpath = "/usr/lib/frpcs/frpc" end
+
+	-- 只看配置路径这一个位置：存在 + 能跑 + 打出版本号，才算可用
+	local exists = nixio.fs.access(xpath) and true or false
+	local installed, ver = false, ""
+	if exists then
+		local p = io.popen("'" .. xpath .. "' -v 2>&1 | head -1")
+		if p then ver = (p:read("*l") or ""):gsub("%s+$", ""); p:close() end
+		installed = ver:match("%d+%.%d+") ~= nil
+	end
+	local owned = xpath:match("^/usr/lib/frpcs/") ~= nil
+	local lowver = false
+	do
+		local a, b = ver:match("^(%d+)%.(%d+)")
+		if a and b and (tonumber(a) * 100 + tonumber(b)) < 72 then lowver = true end
 	end
 
-	local insts = {}
-	luci.model.uci.cursor():foreach("frpcs", "instance", function(s)
-		local name = s.name or s[".name"]
-		insts[#insts+1] = {
-			name = name,
-			section = s[".name"],
-			enabled = s.enabled == "1",
-			hasfile = nixio.fs.access("/etc/frpcs/" .. name .. ".toml") and true or false,
-		}
-	end)
-	table.sort(insts, function(a, b) return a.name < b.name end)
+	-- 实例及其运行状态由控制器统一采集（进程 + TCP 连接判断，见 scan_instances）
+	insts = insts or {}
+	local running_n = 0
+	for _, ins in ipairs(insts) do
+		if ins.state == "conn" or ins.state == "run" or ins.state == "noconn" then
+			running_n = running_n + 1
+		end
+	end
 
 	local function u(...) return luci.dispatcher.build_url("admin/services/frpcs", ...) end
 %>
 <div class="cbi-map">
-	<h2 name="content_title">
-		<%:多frpc%> <small><%:xfrpc 多实例管理%></small>
-		<a class="btn cbi-button cbi-button-action" href="<%=u("setting")%>" style="float:right"><%:下载设置%></a>
-	</h2>
-	<div class="cbi-map-descr"><%:轻量级 frpc 客户端 (xfrpc) 的多实例管理。二进制与界面解耦，可自行下载、删除与指定安装路径。%></div>
+	<h2 name="content_title"><%:多frpc%> <small><%:frpc 多实例管理%></small></h2>
+	<div class="cbi-map-descr"><%:官方 frpc (fatedier/frp) 的多实例管理。程序路径在「路径设置」里指定，实例各自一份 TOML 配置。%></div>
 
 	<fieldset class="cbi-section">
-		<legend class="cbi-section-descr"><%:xfrpc 程序%></legend>
+		<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 0 8px">
+			<strong class="cbi-section-descr" style="border:0;padding:0"><%:frpc 程序%></strong>
+			<a class="btn cbi-button cbi-button-action" href="<%=u("setting")%>"><%:路径设置%></a>
+		</div>
 		<table class="table">
 			<tr>
 				<td style="width:80px;vertical-align:middle"><%:状态%></td>
 				<td>
-					<div style="display:flex;align-items:center;gap:10px;flex-wrap:nowrap">
+					<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
 						<% if installed then %>
-							<span class="label" style="background:#2ecc71;color:#fff"><%:已安装%></span>
-							<code><%=xpath%></code>
+							<span class="label" style="background:var(--success-color-high);color:var(--on-success-color)"><%:已安装%></span>
 							<span class="cbi-value-description" style="display:inline"><%=ver%></span>
+							<% if owned then %>
+								<a class="btn cbi-button cbi-button-remove" href="<%=u("remove")%>"><%:删除%></a>
+							<% end %>
+						<% elseif exists then %>
+							<span class="label" style="background:var(--error-color-high);color:var(--on-error-color)"><%:无法运行%></span>
 							<a class="btn cbi-button cbi-button-remove" href="<%=u("remove")%>"><%:删除%></a>
 						<% else %>
-							<span class="label" style="background:#e74c3c;color:#fff"><%:未安装%></span>
-							<span class="cbi-value-description" style="display:inline"><%:尚未下载 xfrpc 二进制%></span>
-							<a class="btn cbi-button cbi-button-positive" href="<%=u("install")%>"><%:下载 xfrpc%></a>
+							<span class="label" style="background:var(--error-color-high);color:var(--on-error-color)"><%:未安装%></span>
+							<a class="btn cbi-button cbi-button-positive" href="<%=u("install")%>"><%:下载 frpc%></a>
+						<% end %>
+					</div>
+					<div style="margin-top:6px">
+						<span class="cbi-value-description" style="display:inline"><%:程序路径%>：</span>
+						<code><%=xpath%></code>
+						<% if installed and lowver then %>
+							<span class="label" style="background:var(--warn-color-high);color:var(--on-warn-color);margin-left:6px"><%:版本偏低%></span>
+							<span class="cbi-value-description" style="display:inline"><%:Sakura Frp 需要 0.72.0 及以上%></span>
 						<% end %>
 					</div>
 				</td>
@@ -53,19 +73,28 @@
 	</fieldset>
 
 	<fieldset class="cbi-section">
-		<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 0 8px">
-			<strong class="cbi-section-descr" style="border:0;padding:0"><%:实例列表%></strong>
-			<form method="post" action="<%=u("add")%>" style="margin:0">
-				<input class="cbi-input-text" type="text" name="name" placeholder="<%:实例名称%>" title="<%:支持中文、字母、数字、下划线和连字符，不能包含空格和特殊字符%>" required style="width:130px" />
-				<input class="btn cbi-button cbi-button-add" type="submit" value="<%:添加%>" />
-			</form>
+		<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 0 8px;flex-wrap:wrap">
+			<div style="display:flex;align-items:center;gap:8px">
+				<strong class="cbi-section-descr" style="border:0;padding:0"><%:实例列表%></strong>
+				<span class="cbi-value-description" style="display:inline">
+					<% if #insts > 0 then %><%=#insts%> <%:个实例%> · <%=running_n%> <%:个运行中%><% else %><%:暂无实例%><% end %>
+				</span>
+			</div>
+			<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+				<a class="btn cbi-button cbi-button-reload" href="<%=u("restart")%>"><%:重启服务%></a>
+				<a class="btn cbi-button cbi-button-neutral" href="<%=u("log")%>"><%:日志%></a>
+				<form method="post" action="<%=u("add")%>" style="margin:0;display:flex;align-items:center;gap:6px">
+					<input class="cbi-input-text" type="text" name="name" placeholder="<%:实例名称%>" title="<%:支持中文、字母、数字、下划线和连字符，不能包含空格和特殊字符%>" required style="width:130px" />
+					<input class="btn cbi-button cbi-button-add" type="submit" value="<%:添加%>" />
+				</form>
+			</div>
 		</div>
 		<table class="table cbi-section-table">
 			<thead>
 				<tr class="cbi-section-table-titles">
 					<th><%:实例%></th>
 					<th><%:启用%></th>
-					<th><%:配置文件%></th>
+					<th><%:运行状态%></th>
 					<th style="width:1%;white-space:nowrap"><%:操作%></th>
 				</tr>
 			</thead>
@@ -75,19 +104,31 @@
 				<% end %>
 				<% for _, ins in ipairs(insts) do %>
 				<tr class="cbi-section-table-row">
-					<td><strong><%=ins.name%></strong></td>
+					<td><strong><%=ins.name%></strong><br /><code class="cbi-value-description">/etc/frpcs/<%=ins.name%>.toml</code></td>
 					<td>
 						<% if ins.enabled then %>
-							<span class="label" style="background:#2ecc71;color:#fff"><%:已启用%></span>
+							<span class="label" style="background:var(--success-color-high);color:var(--on-success-color)"><%:已启用%></span>
 						<% else %>
-							<span class="label" style="background:#95a5a6;color:#fff"><%:已停用%></span>
+							<span class="label" style="background:var(--background-color-medium);color:var(--text-color-high)"><%:已停用%></span>
 						<% end %>
 					</td>
 					<td>
-						<% if ins.hasfile then %>
-							<span class="label" style="background:#3498db;color:#fff"><%:已配置%></span> <code>/etc/frpcs/<%=ins.name%>.toml</code>
+						<% if ins.state == "conn" then %>
+							<span class="label" style="background:var(--success-color-high);color:var(--on-success-color)"><%:运行中%></span>
+							<span class="cbi-value-description" style="display:inline"><%:已连接 frps%></span>
+						<% elseif ins.state == "noconn" then %>
+							<span class="label" style="background:var(--warn-color-high);color:var(--on-warn-color)"><%:运行中%></span>
+							<span class="cbi-value-description" style="display:inline"><%:尚未连上 frps，检查配置或查看日志%></span>
+						<% elseif ins.state == "run" then %>
+							<span class="label" style="background:var(--success-color-high);color:var(--on-success-color)"><%:运行中%></span>
+						<% elseif ins.state == "nofile" then %>
+							<span class="label" style="background:var(--warn-color-high);color:var(--on-warn-color)"><%:配置缺失%></span>
+							<span class="cbi-value-description" style="display:inline"><%:请先编辑并保存配置%></span>
+						<% elseif ins.state == "down" then %>
+							<span class="label" style="background:var(--error-color-high);color:var(--on-error-color)"><%:未运行%></span>
+							<span class="cbi-value-description" style="display:inline"><%:进程不存在%></span>
 						<% else %>
-							<span class="label" style="background:#f39c12;color:#fff"><%:缺少%></span>
+							<span class="cbi-value-description" style="display:inline">—</span>
 						<% end %>
 					</td>
 					<td style="white-space:nowrap">
@@ -97,8 +138,6 @@
 						<% else %>
 						<a class="btn cbi-button cbi-button-positive" href="<%=u("toggle", ins.section, "1")%>"><%:启用%></a>
 						<% end %>
-						<a class="btn cbi-button cbi-button-reload" href="<%=u("restart")%>"><%:重启服务%></a>
-						<a class="btn cbi-button cbi-button-neutral" href="<%=u("log")%>"><%:日志%></a>
 						<a class="btn cbi-button cbi-button-remove" href="<%=u("delete", ins.section)%>"><%:删除%></a>
 					</td>
 				</tr>

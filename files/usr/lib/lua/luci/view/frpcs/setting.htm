@@ -1,44 +1,162 @@
 <%+header%>
 <%
 	local c = luci.model.uci.cursor()
-	local xpath = c:get("frpcs", "main", "xfrpc_path") or "/usr/bin/xfrpc"
+	local fpath = c:get("frpcs", "main", "frpc_path")
+	if not fpath or fpath == "" then fpath = c:get("frpcs", "main", "xfrpc_path") end
+	if not fpath or fpath == "" then fpath = "/usr/lib/frpcs/frpc" end
+	local fver = c:get("frpcs", "main", "frpc_version") or "0.72.0"
 	local dlurl = c:get("frpcs", "main", "download_url") or ""
-	local shaurl = c:get("frpcs", "main", "sha256_url") or ""
+
+	-- 本机架构 -> 官方 release 架构名
+	local uf = io.popen("uname -m 2>/dev/null")
+	local mach = uf and (uf:read("*l") or "") or ""
+	if uf then uf:close() end
+	mach = mach:gsub("%s+$", "")
+	local amap = {
+		x86_64 = "amd64", amd64 = "amd64",
+		i386 = "386", i486 = "386", i586 = "386", i686 = "386",
+		aarch64 = "arm64", arm64 = "arm64",
+		armv7l = "arm", armv7 = "arm", armv6l = "arm", armv6 = "arm", armv5tel = "arm",
+		mips = "mips", mipsel = "mipsle",
+		mips64 = "mips64", mips64el = "mips64le",
+		riscv64 = "riscv64", loongarch64 = "loong64",
+	}
+	local arch = amap[mach] or ""
+
+	-- 路径探测：给一个路径就判断它能不能当 frpc 用
+	local function scan(p)
+		local ex = nixio.fs.access(p)
+		local v, sz = "", ""
+		if ex then
+			local f = io.popen("'" .. p .. "' -v 2>&1 | head -1")
+			if f then v = (f:read("*l") or ""):gsub("%s+$", ""); f:close() end
+			local st = nixio.fs.stat(p)
+			if st and st.size then sz = string.format("%.1f MB", st.size / 1048576) end
+		end
+		return { path = p, exists = ex, ver = v, size = sz, ok = v:match("%d+%.%d+") ~= nil }
+	end
+
+	local cur = scan(fpath)
+	local list, seen = {}, {}
+	local function push(p)
+		if seen[p] then return end
+		seen[p] = true
+		list[#list+1] = (p == fpath) and cur or scan(p)
+	end
+	-- 当前路径排第一，其余常见的 frpc 位置随后
+	push(fpath)
+	for _, p in ipairs({ "/usr/lib/frpcs/frpc", "/usr/bin/frpc", "/usr/sbin/frpc",
+		"/usr/local/bin/frpc", "/opt/bin/frpc", "/opt/usr/bin/frpc" }) do
+		push(p)
+	end
+
 	local function u(...) return luci.dispatcher.build_url("admin/services/frpcs", ...) end
 %>
 <div class="cbi-map">
-	<h2 name="content_title"><%:下载设置%></h2>
-	<div class="cbi-map-descr"><%:设置 xfrpc 二进制的安装路径与下载地址。界面不含二进制本体，由你自行下载、校验与删除。%></div>
+	<h2 name="content_title"><%:路径设置%></h2>
+	<div class="cbi-map-descr"><%:这里只做一件事：指定插件使用哪个 frpc 程序，以及下载时从哪里取。路径指向哪个文件，实例就用哪个文件启动。%></div>
 
 	<form method="post" action="<%=u("setting_save")%>" class="cbi-section-node">
 		<fieldset class="cbi-section">
-			<legend class="cbi-section-descr"><%:程序设置%></legend>
+			<legend class="cbi-section-descr"><%:程序路径%></legend>
+			<table class="table">
+				<thead>
+					<tr>
+						<th style="width:40px"></th>
+						<th><%:路径%></th>
+						<th style="width:110px"><%:版本%></th>
+						<th style="width:90px"><%:大小%></th>
+					</tr>
+				</thead>
+				<tbody>
+					<% for _, it in ipairs(list) do %>
+					<tr>
+						<td><input type="radio" name="frpc_path" value="<%=it.path%>" <% if it.path == fpath then %>checked<% end %> /></td>
+						<td>
+							<code><%=it.path%></code>
+							<% if it.path == fpath then %><span class="label" style="background:var(--primary-color-high);color:var(--on-primary-color);margin-left:6px"><%:当前%></span><% end %>
+							<% if it.exists and not it.ok then %>
+								<span class="cbi-value-description" style="display:inline"><%:文件存在但无法执行，不能使用%></span>
+							<% elseif not it.exists then %>
+								<span class="cbi-value-description" style="display:inline"><%:文件不存在（选它则下载安装到这里）%></span>
+							<% end %>
+						</td>
+						<td><% if it.ok then %><%=it.ver%><% else %>—<% end %></td>
+						<td><% if it.size ~= "" then %><%=it.size%><% else %>—<% end %></td>
+					</tr>
+					<% end %>
+					<tr>
+						<td><input type="radio" name="frpc_path" value="__custom__" id="rcustom" /></td>
+						<td colspan="3">
+							<input class="cbi-input-text" type="text" id="fcustom" name="frpc_path_custom" style="width:340px" placeholder="/usr/local/bin/frpc" />
+							<div class="cbi-value-description"><%:自定义路径：填绝对路径，指向已有的 frpc 或准备下载到的位置。%></div>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+		</fieldset>
+
+		<fieldset class="cbi-section">
+			<legend class="cbi-section-descr"><%:下载来源%></legend>
 			<div class="cbi-value">
-				<label class="cbi-value-title" for="xpath"><%:安装路径%></label>
+				<label class="cbi-value-title" for="fver"><%:frpc 版本%></label>
 				<div class="cbi-value-field">
-					<input class="cbi-input-text" type="text" id="xpath" name="xfrpc_path" value="<%=xpath%>" />
-					<div class="cbi-value-description"><%:xfrpc 二进制保存的完整路径，例如 /usr/bin/xfrpc。%></div>
+					<input class="cbi-input-text" type="text" id="fver" name="frpc_version" value="<%=fver%>" placeholder="0.72.0" />
+					<div class="cbi-value-description"><%:对应官方 release 的 tag。Sakura Frp 需要 0.72.0 及以上。%></div>
 				</div>
 			</div>
 			<div class="cbi-value">
-				<label class="cbi-value-title" for="dlurl"><%:下载 URL%></label>
+				<label class="cbi-value-title" for="dlurl"><%:下载地址（可选）%></label>
 				<div class="cbi-value-field">
-					<input class="cbi-input-text" type="text" id="dlurl" name="download_url" value="<%=dlurl%>" placeholder="https://.../xfrpc" />
-					<div class="cbi-value-description"><%:xfrpc 二进制的直链，默认从本仓库根目录 xfrpc 下载。%></div>
+					<input class="cbi-input-text" type="text" id="dlurl" name="download_url" value="<%=dlurl%>" placeholder="<%:留空则按版本与架构自动生成%>" />
+					<div class="cbi-value-description">
+						<%:留空时使用官方地址（下面这条）；也可以填镜像/内网地址，支持 .tar.gz 与裸二进制。%>
+						<br /><code id="urlhint"></code>
+					</div>
 				</div>
 			</div>
 			<div class="cbi-value">
-				<label class="cbi-value-title" for="shaurl"><%:SHA256 URL%></label>
+				<label class="cbi-value-title"><%:本机架构%></label>
 				<div class="cbi-value-field">
-					<input class="cbi-input-text" type="text" id="shaurl" name="sha256_url" value="<%=shaurl%>" placeholder="https://.../xfrpc.sha256" />
-					<div class="cbi-value-description"><%:可选。校验文件直链，用于验证下载的二进制完整性。%></div>
+					<% if arch ~= "" then %>
+						<code><%=mach%></code> → <code>linux_<%=arch%></code>
+					<% else %>
+						<code><%=mach%></code>
+						<span class="cbi-value-description" style="display:inline"><%:无法自动匹配官方架构，请手动填写下载地址%></span>
+					<% end %>
 				</div>
 			</div>
 		</fieldset>
+
 		<div class="cbi-section-actions">
 			<input class="btn cbi-button cbi-button-apply" type="submit" value="<%:保存%>" />
+			<input class="btn cbi-button cbi-button-positive" type="submit" formaction="<%=u("install")%>" value="<%:保存并下载安装%>" />
 			<a class="btn cbi-button cbi-button-neutral" href="<%=u()%>"><%:返回%></a>
 		</div>
 	</form>
 </div>
+<script type="text/javascript">
+(function() {
+	var arch = '<%=arch%>';
+	var ver = document.getElementById('fver');
+	var hint = document.getElementById('urlhint');
+	function upd() {
+		if (!arch || !ver || !ver.value) { if (hint) hint.textContent = ''; return; }
+		hint.textContent = 'https://github.com/fatedier/frp/releases/download/v' + ver.value +
+			'/frp_' + ver.value + '_linux_' + arch + '.tar.gz';
+	}
+	if (ver) { ver.addEventListener('input', upd); }
+	upd();
+
+	// 手填路径时自动选中「自定义」那一项
+	var rc = document.getElementById('rcustom');
+	var fc = document.getElementById('fcustom');
+	if (rc && fc) {
+		var pick = function() { rc.checked = true; };
+		fc.addEventListener('focus', pick);
+		fc.addEventListener('input', pick);
+		rc.addEventListener('change', function() { if (rc.checked) { fc.focus(); } });
+	}
+})();
+</script>
 <%+footer%>

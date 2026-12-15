@@ -1,44 +1,18 @@
 #!/bin/sh
-# Detect LuCI flavor and keep only the matching UI files.
-# - Legacy LuCI (Lua controller): uses /usr/lib/lua/luci/controller/frpcs.lua
-# - New LuCI (menu.d + JS view): uses menu.d JSON + JS view + ACL
-# Detection: new LuCI ships /usr/share/luci/menu.d/*.json from other packages
-#            AND has luci-base with JS view support (/www/luci-static/resources/view/)
-#            AND dispatcher.lua does NOT use the old module("luci.dispatcher") style.
+# frpcs post-install defaults.
+# - keep both legacy Lua controller and menu.d ACL (harmless on either LuCI flavor)
+# - migrate old xfrpc_* keys so upgrades preserve a working binary path
+# - clear LuCI bytecode/index cache so the new controller takes effect immediately
 
-LEGACY_CTRL="/usr/lib/lua/luci/controller/frpcs.lua"
-NEW_MENU="/usr/share/luci/menu.d/luci-app-frpcs.json"
-NEW_ACL="/usr/share/rpcd/acl.d/luci-app-frpcs.json"
-NEW_VIEW="/www/luci-static/resources/view/frpcs/main.js"
-
-# Count other menu.d JSON files (excluding ours)
-other_menu=0
-for f in /usr/share/luci/menu.d/*.json; do
-	[ -e "$f" ] || continue
-	[ "$(basename "$f")" = "luci-app-frpcs.json" ] && continue
-	other_menu=$((other_menu + 1))
-done
-
-# Detection: old LuCI dispatcher uses module("luci.dispatcher", package.seeall)
-#            and loads controllers from /usr/lib/lua/luci/controller/
-#            New LuCI uses /usr/share/luci/menu.d/ JSON + JS views.
-if grep -q 'module("luci.dispatcher"' /usr/lib/lua/luci/dispatcher.lua 2>/dev/null; then
-	# Legacy LuCI — drop new-style files
-	rm -f "$NEW_MENU" "$NEW_ACL" "$NEW_VIEW"
-	rmdir /www/luci-static/resources/view/frpcs 2>/dev/null
-	logger -t frpcs "Legacy LuCI detected — using controller/frpcs.lua"
-else
-	# New LuCI — drop legacy controller
-	rm -f "$LEGACY_CTRL"
-	logger -t frpcs "New LuCI detected — using menu.d + JS view"
-fi
-
-# Ensure config dir exists
 mkdir -p /etc/frpcs
 
-# Clear LuCI bytecode/index cache so controller changes take effect immediately
-# after install/upgrade (otherwise stale cached bytecode masks the new controller).
-rm -f /tmp/luci-indexcache
-rm -f /tmp/luci-modulecache/6C7563692E636F6E74726F6C6C65722E6672706373
+uci -q get frpcs.main.frpc_path >/dev/null 2>&1 || {
+	old="$(uci -q get frpcs.main.xfrpc_path)"
+	uci set frpcs.main.frpc_path="${old:-/usr/lib/frpcs/frpc}"
+}
+uci -q get frpcs.main.frpc_version >/dev/null 2>&1 || uci set frpcs.main.frpc_version='0.72.0'
+uci commit frpcs
 
+rm -f /tmp/luci-indexcache
+rm -rf /tmp/luci-modulecache
 exit 0

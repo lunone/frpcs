@@ -1,38 +1,45 @@
 #!/bin/sh /etc/rc.common
-# procd init for frpcs — reads xfrpc path from UCI, supports multi-instance
+# procd init for frpcs — 官方 frpc (fatedier/frp) 多实例管理
 START=95
 STOP=10
 USE_PROCD=1
 
-get_xfrpc() {
+DEFAULT_BIN="/usr/lib/frpcs/frpc"
+
+get_frpc() {
 	local p
 	config_load frpcs
-	config_get p main xfrpc_path "/usr/bin/xfrpc"
-	echo "${p:-/usr/bin/xfrpc}"
+	config_get p main frpc_path
+	[ -n "$p" ] || config_get p main xfrpc_path
+	echo "${p:-$DEFAULT_BIN}"
 }
 
 start_instance() {
-	local cfg="$1" name enabled cfgfile xfrpc extra
+	local cfg="$1" name enabled cfgfile bin extra
 	config_get name "$cfg" name
 	[ -n "$name" ] || name="$cfg"
 	config_get_bool enabled "$cfg" enabled 0
 	[ "$enabled" = "1" ] || return 0
 
 	cfgfile="/etc/frpcs/$name.toml"
-	[ -f "$cfgfile" ] || { logger -t frpcs "instance '$name' config missing"; return 1; }
+	[ -f "$cfgfile" ] || { logger -t frpcs "instance '$name' config missing: $cfgfile"; return 1; }
 
-	xfrpc="$(get_xfrpc)"
-	[ -x "$xfrpc" ] || { logger -t frpcs "xfrpc binary not found at $xfrpc"; return 1; }
+	bin="$(get_frpc)"
+	[ -x "$bin" ] || { logger -t frpcs "frpc binary not found at $bin"; return 1; }
 
 	config_get extra "$cfg" extra_args ""
 
 	procd_open_instance "$name"
-	procd_set_param command "$xfrpc" -c "$cfgfile" -f
+	# 官方 frpc 默认前台运行；老 xfrpc 需要 -f 才不自己 fork
+	case "$bin" in
+		*xfrpc*) procd_set_param command "$bin" -c "$cfgfile" -f ;;
+		*)       procd_set_param command "$bin" -c "$cfgfile" ;;
+	esac
 	[ -n "$extra" ] && procd_append_param command $extra
 	procd_set_param respawn 3600 5 0
 	procd_set_param stdout 1
 	procd_set_param stderr 1
-	procd_set_param file "$cfgfile" "$xfrpc"
+	procd_set_param file "$cfgfile" "$bin"
 	procd_close_instance
 }
 

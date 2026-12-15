@@ -1,0 +1,30 @@
+<%+header%>
+<%
+	local function u(...) return luci.dispatcher.build_url("admin/services/frpcs", ...) end
+	local mb = size / 1048576
+	local pct = math.floor(math.min(99, mb / 15 * 100))
+%>
+<div class="cbi-map">
+	<h2 name="content_title"><%:下载 frpc%></h2>
+	<div class="cbi-map-descr"><%:正在后台下载官方 frpc 并解包安装，页面会自动刷新，请不要关闭浏览器。%></div>
+
+	<fieldset class="cbi-section">
+		<div style="padding:14px">
+			<p><%:已下载%> <strong><%=string.format("%.1f", mb)%> MB</strong>
+				<span class="cbi-value-description" style="display:inline"><%:（约 15 MB 的 release 压缩包）%></span></p>
+			<div style="height:10px;background:var(--background-color-low);border-radius:5px;overflow:hidden">
+				<div style="height:100%;width:<%=pct%>%;background:var(--primary-color-high)"></div>
+			</div>
+			<% if log ~= "" then %>
+			<pre style="margin-top:12px;background:var(--background-color-low);border:1px solid var(--border-color-high);color:var(--text-color-high);border-radius:4px;padding:10px;font-size:12px;white-space:pre-wrap;word-break:break-all"><%=log%></pre>
+			<% end %>
+		</div>
+	</fieldset>
+
+	<div class="cbi-section-actions">
+		<a class="btn cbi-button cbi-button-neutral" href="<%=u("install_status")%>"><%:刷新进度%></a>
+		<a class="btn cbi-button cbi-button-neutral" href="<%=u()%>"><%:返回%></a>
+	</div>
+</div>
+<meta http-equiv="refresh" content="3; url=<%=u("install_status")%>" />
+<%+footer%>
